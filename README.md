@@ -79,6 +79,13 @@ The shared UI framework is in `Reaper/MewUI`. Timeline sources are in `Timeline/
 
 See [时间轴维护说明](Timeline/维护说明.md) for the GitHub update path, runtime installation paths, version rules, MewUI management page, packaging, and troubleshooting.
 
+## UI diagnostics
+
+Version `1.6.0` removes the general UI Debug and performance-analysis pages,
+their drawing measurements and texture diagnostic records. Pixel-pet texture
+retries, the last valid frame and the embedded static fallback remain active.
+Ninja's battle Debug page remains available.
+
 ## Release
 
 Push a version tag such as `v1.1.0` or run the `Build and Release` workflow manually. The workflow builds the ACR assembly and packages it with its dependency manifest.

@@ -35,7 +35,9 @@ Pending requests clear on death, combat end, territory change or leaving the ACR
 The `团契` QT gates automatic Communio (`24398`) in ordinary and special
 Enshroud. At level 90 or above, the last Lemure Shroud is reserved for Communio:
 automatic GCDs wait if the QT is off or Communio cannot currently be used. Below
-level 90, ordinary Enshroud may spend the last stack on reaping. The `强制团契`
+level 90, ordinary Enshroud may spend the last stack on reaping. Automatic,
+hotkey and timeline-forced Communio requests use the game's native range check
+and submit only when the target is within its 25 m cast range. The `强制团契`
 hotkey and its timeline trigger require level 90 and remain independent of this
 QT. Special Enshroud's automatic Communio lock stays active while the QT is off
 and resumes when it is enabled again. Existing status, target, movement and

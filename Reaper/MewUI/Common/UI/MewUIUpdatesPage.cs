@@ -10,6 +10,11 @@ internal static class MewUIUpdatesPage
     private static readonly Notice[] Notices =
     [
         new(
+            "1.6.8", "2026-12-06", "时间轴自动加载与 Reaper 2814 判定对齐",
+            "新增进入对应地图自动加载时间轴开关，按当前职业匹配已安装的时间轴；倒数、战斗及时间轴运行中延后加载。\n\n" +
+            "Reaper 2814 爆发药判定对齐 AE：战斗时间严格大于 110 秒，药品冷却按原始物品 ID 检查并要求归零；保留神秘环普通与三附体窗口。",
+            "#TIMELINE #RPR #POTION"),
+        new(
             "1.6.7", "2026-12-04", "优化像素小人动画边缘",
             "柔化像素小人动画帧的深色外轮廓，保留原有姿势、透明背景与 DLL 内嵌资源。",
             "#UI #PET"),

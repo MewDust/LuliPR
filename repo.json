@@ -1,6 +1,6 @@
 {
   "author": "Cino",
-  "version": "1.6.7",
+  "version": "1.6.8",
   "description": "割草 bACR",
   "supportedJobs": [
     {
@@ -14,7 +14,7 @@
   ],
   "apiVersion": 15,
   "referencePromeVersion": "1.5.10.4",
-  "downloadUrl": "https://github.com/Lulimmm/LuliPR/releases/latest/download/repo.json",
+  "downloadUrl": "https://github.com/MewDust/LuliPR/releases/latest/download/latest.zip",
   "sourceRepositoryUrl": "",
   "sponsorUrl": "",
   "sha256": "6268c1891b105977a9faeff4aceabb52da34b541d5a851f058d0259561c4a5fa"

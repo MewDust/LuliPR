@@ -16,7 +16,7 @@ namespace LuliPR.Common;
 /// <summary>Synchronizes GitHub PTLs directly into PromeRotation's PureTimelines directory.</summary>
 internal static class BundledTimelineSync
 {
-    private const string GitHubTimelineBaseUrl = "https://raw.githubusercontent.com/Lulimmm/LuliPR/main/Timeline/NewTimeline/";
+    private const string GitHubTimelineBaseUrl = "https://raw.githubusercontent.com/MewDust/LuliPR/main/Timeline/NewTimeline/";
     private const int MaximumTimelineBytes = 8 * 1024 * 1024;
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
     private static readonly object Sync = new();
@@ -31,6 +31,8 @@ internal static class BundledTimelineSync
         new("绝欧镰刀.json", "2011beac-efee-44a1-8243-eae2f08ed351", "绝欧镰刀", TimelineAvailability.Untested)
     ];
     private static TimelineRow[] rows = [];
+    private static AutoLoadTimeline[] autoLoadTimelines = [];
+    private static int catalogRevision;
     private static int syncStarted;
     private static int remoteCheckStarted;
     private static ulong activeContentId;
@@ -57,7 +59,7 @@ internal static class BundledTimelineSync
         }
     }
 
-    internal static void Enter()
+    internal static void Enter(uint jobId)
     {
         if (!sessionAttached)
         {
@@ -66,12 +68,14 @@ internal static class BundledTimelineSync
             Svc.ClientState.Logout += OnLogout;
             sessionAttached = true;
         }
+        BundledTimelineAutoLoad.Enter(jobId);
         QueueFileOperation("*", RunOnce);
         UpdateLoginSession();
     }
 
     internal static void Exit()
     {
+        BundledTimelineAutoLoad.Exit();
         if (!sessionAttached) return;
         sessionAttached = false;
         Svc.ClientState.Logout -= OnLogout;
@@ -83,6 +87,7 @@ internal static class BundledTimelineSync
     internal static void UpdateLoginSession()
     {
         if (!sessionAttached) return;
+        BundledTimelineAutoLoad.Update();
         var contentId = Svc.ClientState.IsLoggedIn ? Svc.PlayerState.ContentId : 0UL;
         var startCheck = false;
         lock (Sync)
@@ -121,6 +126,14 @@ internal static class BundledTimelineSync
 
     internal static TimelineRow[] GetRows()
         => Volatile.Read(ref rows);
+
+    internal static AutoLoadTimeline[] GetAutoLoadTimelines()
+        => Volatile.Read(ref autoLoadTimelines);
+
+    internal static int CatalogRevision => Volatile.Read(ref catalogRevision);
+
+    internal static void RequestLocalRefresh()
+        => QueueFileOperation("*", RefreshRows);
 
     internal static bool IsChecking => Volatile.Read(ref remoteCheckStarted) != 0;
 
@@ -449,6 +462,7 @@ internal static class BundledTimelineSync
         var catalog = GetDefinitions();
         var targetDirectory = GetTargetDirectory();
         var installed = Directory.Exists(targetDirectory) ? ReadInstalledTimelines(targetDirectory) : [];
+        var autoLoads = new List<AutoLoadTimeline>();
         rows = catalog.Select(definition =>
         {
             var guid = definition.TimelineGuid;
@@ -458,6 +472,10 @@ internal static class BundledTimelineSync
                     && string.Equals(file.TimelineGuid, guid, StringComparison.OrdinalIgnoreCase))
                 : null;
             local ??= installed.FirstOrDefault(file => string.Equals(file.TimelineGuid, guid, StringComparison.OrdinalIgnoreCase));
+            if (state?.Disabled != true && definition.Availability != TimelineAvailability.Unavailable
+                && local is { TerritoryId: > 0, JobId: > 0 })
+                autoLoads.Add(new AutoLoadTimeline(guid, definition.Name, local.TerritoryId, local.JobId,
+                    Path.Combine(targetDirectory, local.FileName)));
             var hasStatus = TimelineStatus.TryGetValue(guid, out var status);
             var isWorking = status != null && status.StartsWith("正在", StringComparison.Ordinal);
             return new TimelineRow(guid, definition.Name, definition.Availability,
@@ -466,6 +484,8 @@ internal static class BundledTimelineSync
                 hasStatus ? status! : "等待检查",
                 state?.Disabled == true, isWorking);
         }).ToArray();
+        Volatile.Write(ref autoLoadTimelines, autoLoads.ToArray());
+        Interlocked.Increment(ref catalogRevision);
     }
 
     private static TimelineDefinition[] GetDefinitions() => Definitions;
@@ -568,6 +588,8 @@ internal static class BundledTimelineSync
     internal readonly record struct TimelineRow(string Guid, string Name, TimelineAvailability Availability, string LocalVersion,
         string CloudVersion, string Status, bool IsDeleted, bool IsWorking);
 
+    internal sealed record AutoLoadTimeline(string Guid, string Name, int TerritoryId, int JobId, string FilePath);
+
     private sealed record TimelineDefinition(string FileName, string TimelineGuid, string Name, TimelineAvailability Availability);
     private sealed record CloudCheck(TimelineDefinition Definition, byte[]? Bytes, TimelineMetadata Metadata, string Error);
 
@@ -581,7 +603,7 @@ internal static class BundledTimelineSync
                 var bytes = File.ReadAllBytes(path);
                 if (!TryReadMetadata(bytes, out var metadata)) continue;
                 files.Add(new InstalledTimeline(Path.GetFileName(path), metadata.TimelineGuid, metadata.Version,
-                    Convert.ToHexStringLower(SHA256.HashData(bytes))));
+                    Convert.ToHexStringLower(SHA256.HashData(bytes)), metadata.TerritoryId, metadata.JobId));
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
@@ -619,7 +641,13 @@ internal static class BundledTimelineSync
                 || !root.TryGetProperty("Anchors", out var anchors) || anchors.ValueKind != JsonValueKind.Array
                 || !root.TryGetProperty("Entries", out var entries) || entries.ValueKind != JsonValueKind.Array)
                 return false;
-            metadata = new TimelineMetadata(guid.ToString("D"), name, version, format ?? "PTL");
+            var territoryId = meta.TryGetProperty("TerritoryId", out var territoryElement)
+                && territoryElement.ValueKind == JsonValueKind.Number
+                && territoryElement.TryGetInt32(out var territory) ? territory : 0;
+            var jobId = meta.TryGetProperty("JobId", out var jobElement)
+                && jobElement.ValueKind == JsonValueKind.Number
+                && jobElement.TryGetInt32(out var job) ? job : 0;
+            metadata = new TimelineMetadata(guid.ToString("D"), name, version, format ?? "PTL", territoryId, jobId);
             return true;
         }
         catch (JsonException)
@@ -672,6 +700,8 @@ internal static class BundledTimelineSync
         }
     }
 
-    private readonly record struct TimelineMetadata(string TimelineGuid, string Name, string Version, string Format);
-    private sealed record InstalledTimeline(string FileName, string TimelineGuid, string Version, string Sha256);
+    private readonly record struct TimelineMetadata(string TimelineGuid, string Name, string Version, string Format,
+        int TerritoryId, int JobId);
+    private sealed record InstalledTimeline(string FileName, string TimelineGuid, string Version, string Sha256,
+        int TerritoryId, int JobId);
 }

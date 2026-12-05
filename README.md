@@ -16,6 +16,13 @@ UI images stay embedded in the DLL: transparent pet/loader frames use PNG, and o
 ./tools/verify-ui-textures.ps1 -AssemblyPath <path-to-LuliReaperPR.dll>
 ```
 
+## Reaper 2814 potion timing
+
+The `2814` mode follows the AE timing conditions: combat time must be strictly
+more than 110 seconds, at least 0.6 seconds must remain on the GCD, and the item
+cooldown must be zero (an inactive elapsed timer is ready). Arcane Circle's
+cooldown must be strictly between 2.5 and 5 seconds normally, or 7.5 and 10 seconds
+with `三附体`. Potion selection and the PR execution queue retain their host behavior.
 ## Reaper manual Harvest Moon
 
 The `播魂种` hotkey submits Harvest Moon and supports the timeline's
@@ -101,7 +108,7 @@ Fixed opener potions continue to use the separate `起手使用爆发药` settin
 
 After publishing a GitHub Release, add this URL to PromeRotation's remote ACR list:
 
-`https://github.com/Lulimmm/LuliPR/releases/latest/download/repo.json`
+`https://github.com/MewDust/LuliPR/releases/latest/download/repo.json`
 
 The checked-in [`repo.json`](repo.json) is a metadata template. The release workflow replaces it in the release artifact with the actual package SHA-256 value.
 
@@ -110,6 +117,20 @@ The checked-in [`repo.json`](repo.json) is a metadata template. The release work
 The shared UI framework is in `Reaper/MewUI`. Timeline sources are in `Timeline/NewTimeline`.
 
 See [时间轴维护说明](Timeline/维护说明.md) for the GitHub update path, runtime installation paths, version rules, MewUI management page, packaging, and troubleshooting.
+
+The timeline page's `进入对应地图自动加载时间轴` option defaults to on.
+While this ACR is selected and enabled, entering a matching map (or enabling the
+ACR inside it) loads the installed managed timeline for the current job into PR's
+main timeline slot. Loading waits for combat, countdowns and running timelines to
+finish. Existing primary/auxiliary loads of the same GUID are preserved; manually
+unloading or replacing a timeline remains effective for that map visit. Deleted
+timelines are skipped. A first download or restore can complete a pending match.
+Leaving the map or ACR releases only the main timeline this feature loaded.
+The timeline's normal anchors still determine when it starts executing.
+
+```powershell
+./tools/verify-timeline-auto-load.ps1
+```
 
 ## UI diagnostics
 

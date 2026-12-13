@@ -16,6 +16,15 @@ UI images stay embedded in the DLL: transparent pet/loader frames use PNG, and o
 ./tools/verify-ui-textures.ps1 -AssemblyPath <path-to-LuliReaperPR.dll>
 ```
 
+## Reaper level 60–77 Soul Slice
+
+With the Soul Slice QT enabled, Blood Stalk may spend Soul above 50 when Soul
+Slice's remaining cooldown minus the remaining GCD is at most 2.5 seconds.
+The existing weave, target, status and combo protections still apply.
+At these levels, Soul Slice may enter the decision queue when the same cooldown
+difference is at most 100 ms; it still requires at most 50 Soul and no pending
+Soul Reaver/Executioner. The host controls actual action submission. Level 78+
+continues to use the existing charge checks.
 ## Reaper 2814 potion timing
 
 The `2814` mode follows the AE timing conditions: combat time must be strictly

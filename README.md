@@ -16,6 +16,18 @@ UI images stay embedded in the DLL: transparent pet/loader frames use PNG, and o
 ./tools/verify-ui-textures.ps1 -AssemblyPath <path-to-LuliReaperPR.dll>
 ```
 
+## UCOB Feint planning
+
+UCOB is the fourth ultimate encounter in Feint planning, with D1 (8 nodes) and
+D2 (6 nodes) presets imported from AE UCOB-Monk. Weather gates P2–P5; quote,
+cast, damage and targetable events retain the source conditions. P4 targets
+Nael explicitly, and 90-second repeats start from the preceding queue submission.
+P1 has no Feint in the source. Existing FRU, TOP and DMU plans are preserved.
+
+```powershell
+./tools/verify-ucob-feint-plan.ps1
+```
+
 ## Reaper level 60–77 Soul Slice
 
 With the Soul Slice QT enabled, Blood Stalk may spend Soul above 50 when Soul
